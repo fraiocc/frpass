@@ -10,8 +10,8 @@ import java.util.function.Consumer
 class UpdateChecker(private val plugin: FrPass) {
 
     private val repo = "fraiocc/frpass"
-    var updateAvailable = false
-    var latestVersion = ""
+    @Volatile var updateAvailable = false
+    @Volatile var latestVersion = ""
     var downloadLink = "https://github.com/$repo/releases/latest"
 
     fun checkForUpdates() {

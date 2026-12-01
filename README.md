@@ -4,9 +4,9 @@
 
 # FrPass
 
-**Fast, packet-based Battlepass & Quests for your Minecraft server.**
+**Fast Battlepass & Quests for Paper, Purpur and Folia.**
 
-Supports Paper, Spigot, Purpur and **Folia**.
+Supports Paper, Purpur and **Folia** (1.21+).
 
 <p align="center">
   <a href="https://modrinth.com/plugin/frpass"><img src="https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/available/modrinth_vector.svg" alt="Available on Modrinth" height="48"></a>&nbsp;&nbsp;&nbsp;
@@ -21,7 +21,7 @@ Found a bug? Report it at [report.fraio.cc](https://report.fraio.cc)
 
 ## Features
 
-- **Lag-free menus.** All GUIs are handled with packets through PacketEvents, so there is no main-thread load and no GUI item duplication.
+- **Click-spam & dupe protection.** Packet-level `CLICK_WINDOW` debouncing via PacketEvents prevents GUI click-spam and item duplication.
 - **Free and Premium tracks.** Rewards are claimed separately or all at once with the **Claim All** button. Players who buy Premium late can go back and claim every Premium reward they already unlocked.
 - **Daily and weekly quests.** Mining, mob kills, fishing, crafting, playtime and more, with optional **Action Bar** progress updates and an **all-quests completion bonus**. Players can reroll quests directly in the Quests GUI, and a configurable timer button shows when quests reset.
 - **XP Boost & Premium Multiplier.** Trigger timed server-wide XP boosts with `/frpassadmin boost <multiplier> <duration>` and grant Premium players a permanent XP multiplier.

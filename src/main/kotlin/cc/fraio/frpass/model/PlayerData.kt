@@ -14,6 +14,6 @@ data class PlayerData(
     val claimedPremiumTiers: MutableList<Int> = CopyOnWriteArrayList(),
     val questProgress: MutableMap<String, Int> = ConcurrentHashMap(),
     @Volatile var questCycle: Int = 0,
-    var activeQuests: MutableList<String> = CopyOnWriteArrayList(),
+    @Volatile var activeQuests: MutableList<String> = CopyOnWriteArrayList(),
     @Volatile var pendingTickets: Int = 0
 )

@@ -202,6 +202,7 @@ class FrPass : JavaPlugin() {
         }
         menuPacketListener?.unregister()
         menuPacketListener = null
+        CommandAliasUtil.unregisterAll(this)
         FrPassProvider.unregister()
         server.servicesManager.unregisterAll(this)
         logger.info("FrPass has been disabled!")

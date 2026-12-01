@@ -1,7 +1,9 @@
 package cc.fraio.frpass.editor
 
 import cc.fraio.frpass.FrPass
+import cc.fraio.frpass.utils.ItemBuilder
 import cc.fraio.frpass.utils.msg
+import cc.fraio.frpass.utils.sendMsg
 import io.papermc.paper.event.player.AsyncChatEvent
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.entity.Player
@@ -25,11 +27,20 @@ class EditorListener(private val plugin: FrPass) : Listener {
         val topInv = event.view.topInventory
         val holder = topInv.holder as? EditorInventoryHolder ?: return
 
+        val isTop = event.clickedInventory == topInv || (event.rawSlot in 0 until topInv.size)
+        if (!isTop) {
+            val allowCursorPickup = (holder.type == EditorManager.MenuType.QUEST_EDIT || holder.type == EditorManager.MenuType.TIER_EDIT) &&
+                !event.isShiftClick &&
+                event.click != ClickType.DOUBLE_CLICK
+            if (!allowCursorPickup) {
+                event.isCancelled = true
+                player.updateInventory()
+            }
+            return
+        }
+
         event.isCancelled = true
         player.updateInventory()
-
-        val isTop = event.clickedInventory == topInv || (event.rawSlot in 0 until topInv.size)
-        if (!isTop) return
 
         val slot = if (event.rawSlot in 0 until topInv.size) event.rawSlot else event.slot
 
@@ -57,6 +68,7 @@ class EditorListener(private val plugin: FrPass) : Listener {
 
     private fun handleQuestListClick(player: Player, slot: Int, page: Int, clickType: ClickType) {
         val config = plugin.menuManager.getMenuConfig("editor_list_menu.yml")
+        val backSlots = config.getIntegerList("menu.items.back_button.slots").ifEmpty { listOf(45) }
         val prevSlots = config.getIntegerList("menu.items.prev_page.slots").ifEmpty { listOf(48) }
         val nextSlots = config.getIntegerList("menu.items.next_page.slots").ifEmpty { listOf(50) }
         val createSlots = config.getIntegerList("menu.items.create_quest.slots").ifEmpty { listOf(49) }
@@ -64,6 +76,7 @@ class EditorListener(private val plugin: FrPass) : Listener {
         val contentSlots = editor.questMenu.getListContentSlots()
 
         when (slot) {
+            in backSlots -> editor.openHub(player)
             in prevSlots -> if (page > 1) editor.questMenu.openList(player, page - 1)
             in nextSlots -> if (page < editor.questMenu.getListTotalPages()) editor.questMenu.openList(player, page + 1)
             in createSlots -> editor.questMenu.openEdit(player, QuestEditorData(isNew = true))
@@ -77,7 +90,7 @@ class EditorListener(private val plugin: FrPass) : Listener {
                     ClickType.SHIFT_RIGHT -> {
                         val ok = editor.questStorage.deleteQuest(quest.id)
                         val key = if (ok) "messages.editor.quest-deleted" else "messages.editor.quest-delete-failed"
-                        player.sendMessage(player.msg(key, "%quest%" to quest.id))
+                        player.sendMsg(key, "%quest%" to quest.id)
                         editor.questMenu.openList(player, page)
                     }
                     ClickType.RIGHT -> {
@@ -115,7 +128,7 @@ class EditorListener(private val plugin: FrPass) : Listener {
                 if (clickType == ClickType.SHIFT_RIGHT) {
                     val ok = editor.tierStorage.deleteTier(tier.level)
                     val key = if (ok) "messages.editor.tier-deleted" else "messages.editor.tier-delete-failed"
-                    player.sendMessage(player.msg(key, "%tier%" to tier.level.toString()))
+                    player.sendMsg(key, "%tier%" to tier.level.toString())
                     editor.tierMenu.openList(player, page)
                 } else {
                     editor.tierMenu.openEdit(player, TierEditorData.fromTier(tier))
@@ -129,7 +142,7 @@ class EditorListener(private val plugin: FrPass) : Listener {
         when (slot) {
             config.getInt("menu.items.id.slot", 11) -> {
                 if (data.isNew) editor.promptQuestInput(player, data, EditorInputType.ID, player.msg("messages.editor.prompt-id"))
-                else player.sendMessage(player.msg("messages.editor.id-immutable"))
+                else player.sendMsg("messages.editor.id-immutable")
             }
             config.getInt("menu.items.display_name.slot", 12) -> {
                 editor.promptQuestInput(player, data, EditorInputType.DISPLAY_NAME, player.msg("messages.editor.prompt-display-name"))
@@ -171,21 +184,21 @@ class EditorListener(private val plugin: FrPass) : Listener {
             config.getInt("menu.items.back_button.slot", 45) -> editor.questMenu.openList(player, 1)
             config.getInt("menu.items.save_button.slot", 49) -> {
                 if (data.id.isBlank()) {
-                    player.sendMessage(player.msg("messages.editor.enter-id-first"))
+                    player.sendMsg("messages.editor.enter-id-first")
                     return
                 }
                 if (editor.questStorage.saveQuest(data)) {
-                    player.sendMessage(player.msg("messages.editor.quest-saved", "%quest%" to data.id))
+                    player.sendMsg("messages.editor.quest-saved", "%quest%" to data.id)
                     editor.questMenu.openList(player, 1)
                 } else {
-                    player.sendMessage(player.msg("messages.editor.quest-save-failed"))
+                    player.sendMsg("messages.editor.quest-save-failed")
                 }
             }
             config.getInt("menu.items.delete_button.slot", 53) -> {
                 if (!data.isNew && data.originalId != null) {
                     val ok = editor.questStorage.deleteQuest(data.originalId)
                     val key = if (ok) "messages.editor.quest-deleted" else "messages.editor.quest-delete-failed"
-                    player.sendMessage(player.msg(key, "%quest%" to data.originalId))
+                    player.sendMsg(key, "%quest%" to data.originalId)
                     if (ok) editor.questMenu.openList(player, 1)
                 }
             }
@@ -197,7 +210,7 @@ class EditorListener(private val plugin: FrPass) : Listener {
         when (slot) {
             config.getInt("menu.items.level.slot", 11) -> {
                 if (data.isNew) editor.promptTierInput(player, data, EditorInputType.TIER_LEVEL, player.msg("messages.editor.prompt-tier-level"))
-                else player.sendMessage(player.msg("messages.editor.tier-level-immutable"))
+                else player.sendMsg("messages.editor.tier-level-immutable")
             }
             config.getInt("menu.items.display_name.slot", 12) -> {
                 if (clickType.isRightClick) {
@@ -232,17 +245,17 @@ class EditorListener(private val plugin: FrPass) : Listener {
             config.getInt("menu.items.back_button.slot", 45) -> editor.tierMenu.openList(player, 1)
             config.getInt("menu.items.save_button.slot", 49) -> {
                 if (editor.tierStorage.saveTier(data)) {
-                    player.sendMessage(player.msg("messages.editor.tier-saved", "%tier%" to data.level.toString()))
+                    player.sendMsg("messages.editor.tier-saved", "%tier%" to data.level.toString())
                     editor.tierMenu.openList(player, 1)
                 } else {
-                    player.sendMessage(player.msg("messages.editor.tier-save-failed"))
+                    player.sendMsg("messages.editor.tier-save-failed")
                 }
             }
             config.getInt("menu.items.delete_button.slot", 53) -> {
                 if (!data.isNew && data.originalLevel != null) {
                     val ok = editor.tierStorage.deleteTier(data.originalLevel)
                     val key = if (ok) "messages.editor.tier-deleted" else "messages.editor.tier-delete-failed"
-                    player.sendMessage(player.msg(key, "%tier%" to data.originalLevel.toString()))
+                    player.sendMsg(key, "%tier%" to data.originalLevel.toString())
                     if (ok) editor.tierMenu.openList(player, 1)
                 }
             }
@@ -259,12 +272,14 @@ class EditorListener(private val plugin: FrPass) : Listener {
         onPromptMat: () -> Unit
     ) {
         if (cursor != null && !cursor.type.isAir) {
+            val nexoId = ItemBuilder.getNexoId(cursor)
+            val identifier = nexoId ?: cursor.type.name
             val meta = cursor.itemMeta
-            val cmd = if (meta != null && meta.hasCustomModelData()) meta.customModelData else null
-            player.sendMessage(player.msg("messages.editor.icon-copied", "%material%" to cursor.type.name))
-            onCopy(cursor.type.name, cmd)
+            val cmd = if (nexoId == null && meta != null && meta.hasCustomModelData()) meta.customModelData else null
+            player.sendMsg("messages.editor.icon-copied", "%material%" to identifier)
+            onCopy(identifier, cmd)
         } else if (clickType == ClickType.SHIFT_RIGHT) {
-            player.sendMessage(player.msg("messages.editor.icon-reset"))
+            player.sendMsg("messages.editor.icon-reset")
             onReset()
         } else if (clickType.isRightClick) {
             onPromptModel()
@@ -283,13 +298,13 @@ class EditorListener(private val plugin: FrPass) : Listener {
         when (clickType) {
             ClickType.SHIFT_RIGHT -> {
                 rewards.clear()
-                player.sendMessage(player.msg("messages.editor.rewards-cleared"))
+                player.sendMsg("messages.editor.rewards-cleared")
                 onRefresh()
             }
             ClickType.RIGHT -> {
                 if (rewards.isNotEmpty()) {
                     rewards.removeAt(rewards.lastIndex)
-                    player.sendMessage(player.msg("messages.editor.reward-removed-last"))
+                    player.sendMsg("messages.editor.reward-removed-last")
                 }
                 onRefresh()
             }

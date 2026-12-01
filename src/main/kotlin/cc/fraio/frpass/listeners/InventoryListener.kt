@@ -6,7 +6,6 @@ import cc.fraio.frpass.model.PlayerData
 import cc.fraio.frpass.menus.MenuInventoryHolder
 import cc.fraio.frpass.menus.MenuManager.MenuType
 import cc.fraio.frpass.utils.SoundUtils
-import cc.fraio.frpass.utils.msg
 import cc.fraio.frpass.utils.sendMsg
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
@@ -121,7 +120,7 @@ class InventoryListener(private val plugin: FrPass) : Listener {
         val reqPerm = plugin.configManager.config.getBoolean("reroll.require-permission", false)
         val perm = plugin.configManager.config.getString("reroll.permission", "frpass.reroll") ?: "frpass.reroll"
         if (reqPerm && !player.hasPermission(perm)) {
-            player.sendMessage(player.msg("messages.reroll-no-permission"))
+            player.sendMsg("messages.reroll-no-permission")
             return
         }
 
@@ -161,9 +160,9 @@ class InventoryListener(private val plugin: FrPass) : Listener {
         plugin.playerDataManager.savePlayer(player.uniqueId)
 
         if (count == 0) {
-            player.sendMessage(player.msg("messages.reroll-no-available-quests"))
+            player.sendMsg("messages.reroll-no-available-quests")
         } else {
-            player.sendMessage(player.msg("messages.reroll-success", "%count%" to count.toString()))
+            player.sendMsg("messages.reroll-success", "%count%" to count.toString())
         }
     }
 
@@ -177,7 +176,7 @@ class InventoryListener(private val plugin: FrPass) : Listener {
             val quest = activeQuests[totalIndex]
             val currentProgress = data.questProgress[quest.id] ?: 0
             if (currentProgress >= quest.requiredAmount) {
-                player.sendMessage(player.msg("messages.reroll-already-completed"))
+                player.sendMsg("messages.reroll-already-completed")
                 return
             }
 
@@ -189,7 +188,7 @@ class InventoryListener(private val plugin: FrPass) : Listener {
                 selection.remove(questId)
             } else {
                 if (selection.size >= limit) {
-                    player.sendMessage(player.msg("messages.reroll-limit-reached", "%limit%" to limit.toString()))
+                    player.sendMsg("messages.reroll-limit-reached", "%limit%" to limit.toString())
                     return
                 }
                 selection.add(questId)
@@ -235,10 +234,10 @@ class InventoryListener(private val plugin: FrPass) : Listener {
         if (claimedCount > 0) {
             plugin.playerDataManager.savePlayer(player.uniqueId)
             playClaimSound(player)
-            player.sendMessage(player.msg("messages.claimed-all", "%count%" to claimedCount.toString()))
+            player.sendMsg("messages.claimed-all", "%count%" to claimedCount.toString())
             plugin.menuManager.openPassMenu(player, page)
         } else {
-            player.sendMessage(player.msg("messages.no-rewards-to-claim"))
+            player.sendMsg("messages.no-rewards-to-claim")
         }
     }
 
@@ -312,7 +311,7 @@ class InventoryListener(private val plugin: FrPass) : Listener {
                 if (selection != null) {
                     plugin.menuManager.stopRerollSession(player)
                     if (selection.isNotEmpty()) {
-                        player.sendMessage(player.msg("messages.reroll-cancelled"))
+                        player.sendMsg("messages.reroll-cancelled")
                     }
                 }
             }

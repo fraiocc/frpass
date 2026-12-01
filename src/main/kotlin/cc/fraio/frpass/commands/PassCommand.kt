@@ -15,7 +15,7 @@ class PassCommand(private val plugin: FrPass) : CommandExecutor, TabCompleter {
 
     override fun onCommand(sender: CommandSender, command: Command, label: String, args: Array<out String>): Boolean {
         if (sender !is Player) {
-            sender.sendMessage(sender.msg("messages.only-players"))
+            sender.sendMsg("messages.only-players")
             return true
         }
 
@@ -46,10 +46,10 @@ class PassCommand(private val plugin: FrPass) : CommandExecutor, TabCompleter {
 
         val entries = plugin.leaderboardManager.entries
         if (entries.isEmpty()) {
-            sender.sendMessage(sender.msg("messages.top-empty"))
+            sender.sendMsg("messages.top-empty")
             return
         }
-        sender.sendMessage(sender.msg("messages.top-header"))
+        sender.sendMsg("messages.top-header")
         entries.forEachIndexed { index, entry ->
             sender.sendMessage(
                 sender.msg(
@@ -67,59 +67,59 @@ class PassCommand(private val plugin: FrPass) : CommandExecutor, TabCompleter {
         val config = plugin.configManager.config
         
         if (!config.getBoolean("gift.enabled", true)) {
-            sender.sendMessage(sender.msg("messages.gift-disabled"))
+            sender.sendMsg("messages.gift-disabled")
             return
         }
 
         val perm = config.getString("gift.permission", "frpass.gift") ?: "frpass.gift"
         if (!sender.hasPermission(perm)) {
-            sender.sendMessage(sender.msg("messages.gift-no-permission"))
+            sender.sendMsg("messages.gift-no-permission")
             return
         }
 
         if (args.size < 2) {
-            sender.sendMessage(sender.msg("messages.gift-usage"))
+            sender.sendMsg("messages.gift-usage")
             return
         }
 
         val targetName = args[1]
         val target = Bukkit.getPlayerExact(targetName)
         if (target == null || !target.isOnline) {
-            sender.sendMessage(sender.msg("messages.player-not-found"))
+            sender.sendMsg("messages.player-not-found")
             return
         }
 
         if (target.uniqueId == sender.uniqueId) {
-            sender.sendMessage(sender.msg("messages.gift-cannot-gift-self"))
+            sender.sendMsg("messages.gift-cannot-gift-self")
             return
         }
 
         val senderData = plugin.playerDataManager.getPlayer(sender.uniqueId)
         if (senderData == null || !senderData.premium) {
-            sender.sendMessage(sender.msg("messages.gift-not-premium"))
+            sender.sendMsg("messages.gift-not-premium")
             return
         }
 
         val targetData = plugin.playerDataManager.getPlayer(target.uniqueId)
         if (targetData == null) {
-            sender.sendMessage(sender.msg("messages.player-not-found"))
+            sender.sendMsg("messages.player-not-found")
             return
         }
 
         if (targetData.premium) {
-            sender.sendMessage(sender.msg("messages.gift-target-already-premium", "%player%" to target.name))
+            sender.sendMsg("messages.gift-target-already-premium", "%player%" to target.name)
             return
         }
 
         val minLevel = config.getInt("gift.cost.level", 0)
         if (senderData.level < minLevel) {
-            sender.sendMessage(sender.msg("messages.gift-not-enough-level", "%level%" to minLevel.toString()))
+            sender.sendMsg("messages.gift-not-enough-level", "%level%" to minLevel.toString())
             return
         }
 
         val requiredXp = config.getInt("gift.cost.xp", 0)
         if (senderData.xp < requiredXp) {
-            sender.sendMessage(sender.msg("messages.gift-not-enough-xp", "%amount%" to requiredXp.toString()))
+            sender.sendMsg("messages.gift-not-enough-xp", "%amount%" to requiredXp.toString())
             return
         }
 
@@ -127,12 +127,12 @@ class PassCommand(private val plugin: FrPass) : CommandExecutor, TabCompleter {
         if (requiredMoney > 0.0) {
             val eco = VaultHook.economy
             if (eco == null || !eco.has(sender, requiredMoney)) {
-                sender.sendMessage(sender.msg("messages.gift-not-enough-money", "%amount%" to requiredMoney.toString()))
+                sender.sendMsg("messages.gift-not-enough-money", "%amount%" to requiredMoney.toString())
                 return
             }
             val res = eco.withdrawPlayer(sender, requiredMoney)
             if (!res.transactionSuccess()) {
-                sender.sendMessage(sender.msg("messages.gift-not-enough-money", "%amount%" to requiredMoney.toString()))
+                sender.sendMsg("messages.gift-not-enough-money", "%amount%" to requiredMoney.toString())
                 return
             }
         }
@@ -152,8 +152,8 @@ class PassCommand(private val plugin: FrPass) : CommandExecutor, TabCompleter {
         targetData.premium = true
         plugin.playerDataManager.savePlayer(target.uniqueId)
 
-        sender.sendMessage(sender.msg("messages.gift-sent", "%player%" to target.name))
-        target.sendMessage(target.msg("messages.gift-received", "%player%" to sender.name))
+        sender.sendMsg("messages.gift-sent", "%player%" to target.name)
+        target.sendMsg("messages.gift-received", "%player%" to sender.name)
     }
 
     override fun onTabComplete(sender: CommandSender, command: Command, alias: String, args: Array<out String>): List<String> {

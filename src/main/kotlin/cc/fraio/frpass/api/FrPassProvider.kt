@@ -14,8 +14,7 @@ object FrPassProvider {
         return api ?: throw IllegalStateException("FrPassAPI is not initialized yet!")
     }
 
-    @JvmStatic
-    fun register(api: FrPassAPI) {
+    internal fun register(api: FrPassAPI) {
         this.api = api
     }
 

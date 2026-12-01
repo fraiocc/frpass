@@ -2,6 +2,7 @@ package cc.fraio.frpass.commands
 
 import cc.fraio.frpass.FrPass
 import cc.fraio.frpass.utils.msg
+import cc.fraio.frpass.utils.sendMsg
 import org.bukkit.Bukkit
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
@@ -13,118 +14,118 @@ class AdminCommand(private val plugin: FrPass) : CommandExecutor, TabCompleter {
     
     override fun onCommand(sender: CommandSender, command: Command, label: String, args: Array<out String>): Boolean {
         if (!sender.hasPermission("frpass.admin")) {
-            sender.sendMessage(sender.msg("messages.no-permission"))
+            sender.sendMsg("messages.no-permission")
             return true
         }
 
         if (args.isEmpty()) {
-            sender.sendMessage(sender.msg("messages.admin-usage"))
+            sender.sendMsg("messages.admin-usage")
             return true
         }
 
         when (args[0].lowercase()) {
             "addxp" -> {
                 if (args.size < 3) {
-                    sender.sendMessage(sender.msg("messages.usage-addxp"))
+                    sender.sendMsg("messages.usage-addxp")
                     return true
                 }
                 val target = requireOnlinePlayer(sender, args[1]) ?: return true
                 val amount = args[2].toIntOrNull()
                 if (amount == null || amount <= 0) {
-                    sender.sendMessage(sender.msg("messages.invalid-amount"))
+                    sender.sendMsg("messages.invalid-amount")
                     return true
                 }
                 plugin.playerDataManager.addXp(target.uniqueId, amount)
-                sender.sendMessage(sender.msg("messages.added-xp", "%amount%" to amount.toString(), "%player%" to target.name))
+                sender.sendMsg("messages.added-xp", "%amount%" to amount.toString(), "%player%" to target.name)
             }
             "setxp" -> {
                 if (args.size < 3) {
-                    sender.sendMessage(sender.msg("messages.usage-setxp"))
+                    sender.sendMsg("messages.usage-setxp")
                     return true
                 }
                 val target = requireOnlinePlayer(sender, args[1]) ?: return true
                 val amount = args[2].toIntOrNull()
                 if (amount == null || amount < 0) {
-                    sender.sendMessage(sender.msg("messages.invalid-amount"))
+                    sender.sendMsg("messages.invalid-amount")
                     return true
                 }
                 plugin.playerDataManager.setXp(target.uniqueId, amount)
-                sender.sendMessage(sender.msg("messages.set-xp", "%amount%" to amount.toString(), "%player%" to target.name))
+                sender.sendMsg("messages.set-xp", "%amount%" to amount.toString(), "%player%" to target.name)
             }
             "setlevel" -> {
                 if (args.size < 3) {
-                    sender.sendMessage(sender.msg("messages.usage-setlevel"))
+                    sender.sendMsg("messages.usage-setlevel")
                     return true
                 }
                 val target = requireOnlinePlayer(sender, args[1]) ?: return true
                 val level = args[2].toIntOrNull()
                 if (level == null || level < 0) {
-                    sender.sendMessage(sender.msg("messages.invalid-amount"))
+                    sender.sendMsg("messages.invalid-amount")
                     return true
                 }
                 plugin.playerDataManager.setLevel(target.uniqueId, level)
-                sender.sendMessage(sender.msg("messages.set-level", "%level%" to level.toString(), "%player%" to target.name))
+                sender.sendMsg("messages.set-level", "%level%" to level.toString(), "%player%" to target.name)
             }
             "reset" -> {
                 if (args.size < 2) {
-                    sender.sendMessage(sender.msg("messages.usage-reset"))
+                    sender.sendMsg("messages.usage-reset")
                     return true
                 }
                 val target = requireOnlinePlayer(sender, args[1]) ?: return true
                 plugin.playerDataManager.resetPlayer(target.uniqueId)
-                sender.sendMessage(sender.msg("messages.reset-player", "%player%" to target.name))
+                sender.sendMsg("messages.reset-player", "%player%" to target.name)
             }
             "completequest" -> {
                 if (args.size < 3) {
-                    sender.sendMessage(sender.msg("messages.usage-completequest"))
+                    sender.sendMsg("messages.usage-completequest")
                     return true
                 }
                 val target = requireOnlinePlayer(sender, args[1]) ?: return true
                 val questId = args[2]
                 if (!plugin.questManager.quests.containsKey(questId)) {
-                    sender.sendMessage(sender.msg("messages.quest-not-found", "%quest%" to questId))
+                    sender.sendMsg("messages.quest-not-found", "%quest%" to questId)
                     return true
                 }
                 val completed = plugin.questManager.completeQuest(target, questId)
                 if (completed) {
-                    sender.sendMessage(sender.msg("messages.completed-quest", "%quest%" to questId, "%player%" to target.name))
+                    sender.sendMsg("messages.completed-quest", "%quest%" to questId, "%player%" to target.name)
                 } else {
-                    sender.sendMessage(sender.msg("messages.quest-already-completed", "%quest%" to questId, "%player%" to target.name))
+                    sender.sendMsg("messages.quest-already-completed", "%quest%" to questId, "%player%" to target.name)
                 }
             }
             "setpremium" -> {
                 if (args.size < 3) {
-                    sender.sendMessage(sender.msg("messages.usage-setpremium"))
+                    sender.sendMsg("messages.usage-setpremium")
                     return true
                 }
                 val target = requireOnlinePlayer(sender, args[1]) ?: return true
                 val value = args[2].toBooleanStrictOrNull()
                 if (value == null) {
-                    sender.sendMessage(sender.msg("messages.usage-setpremium"))
+                    sender.sendMsg("messages.usage-setpremium")
                     return true
                 }
                 val data = plugin.playerDataManager.getPlayer(target.uniqueId)
                 if (data != null) {
                     data.premium = value
                     plugin.playerDataManager.savePlayer(target.uniqueId)
-                    sender.sendMessage(sender.msg("messages.set-premium", "%player%" to target.name, "%state%" to value.toString()))
+                    sender.sendMsg("messages.set-premium", "%player%" to target.name, "%state%" to value.toString())
                 } else {
-                    sender.sendMessage(sender.msg("messages.player-not-found"))
+                    sender.sendMsg("messages.player-not-found")
                 }
             }
             "giveticket" -> {
                 if (args.size < 3) {
-                    sender.sendMessage(sender.msg("messages.usage-giveticket"))
+                    sender.sendMsg("messages.usage-giveticket")
                     return true
                 }
                 val target = requireOnlinePlayer(sender, args[1]) ?: return true
                 val amount = args[2].toIntOrNull()
                 if (amount == null || amount <= 0) {
-                    sender.sendMessage(sender.msg("messages.invalid-amount"))
+                    sender.sendMsg("messages.invalid-amount")
                     return true
                 }
                 plugin.ticketManager.giveTicket(target, amount)
-                sender.sendMessage(sender.msg("messages.given-ticket", "%amount%" to amount.toString(), "%player%" to target.name))
+                sender.sendMsg("messages.given-ticket", "%amount%" to amount.toString(), "%player%" to target.name)
             }
             "boost" -> {
                 if (args.size < 2) {
@@ -137,27 +138,27 @@ class AdminCommand(private val plugin: FrPass) : CommandExecutor, TabCompleter {
                             )
                         )
                     } else {
-                        sender.sendMessage(sender.msg("messages.usage-boost"))
+                        sender.sendMsg("messages.usage-boost")
                     }
                     return true
                 }
                 if (args[1].equals("off", ignoreCase = true) || args[1].equals("stop", ignoreCase = true)) {
                     plugin.boostManager.clear()
-                    sender.sendMessage(sender.msg("messages.boost-disabled"))
+                    sender.sendMsg("messages.boost-disabled")
                     return true
                 }
                 val multiplier = args[1].toDoubleOrNull()
                 if (multiplier == null || multiplier <= 1.0) {
-                    sender.sendMessage(sender.msg("messages.invalid-amount"))
+                    sender.sendMsg("messages.invalid-amount")
                     return true
                 }
                 if (args.size < 3) {
-                    sender.sendMessage(sender.msg("messages.usage-boost"))
+                    sender.sendMsg("messages.usage-boost")
                     return true
                 }
                 val durationMs = cc.fraio.frpass.managers.BoostManager.parseDurationMillis(args[2])
                 if (durationMs == null) {
-                    sender.sendMessage(sender.msg("messages.invalid-duration"))
+                    sender.sendMsg("messages.invalid-duration")
                     return true
                 }
                 plugin.boostManager.activate(multiplier, durationMs)
@@ -176,7 +177,7 @@ class AdminCommand(private val plugin: FrPass) : CommandExecutor, TabCompleter {
             }
             "editor" -> {
                 if (sender !is Player) {
-                    sender.sendMessage(sender.msg("messages.only-players"))
+                    sender.sendMsg("messages.only-players")
                     return true
                 }
                 when (args.getOrNull(1)?.lowercase()) {
@@ -187,10 +188,10 @@ class AdminCommand(private val plugin: FrPass) : CommandExecutor, TabCompleter {
             }
             "ai" -> {
                 if (args.size < 2) {
-                    sender.sendMessage(sender.msg("messages.ai.help-header"))
-                    sender.sendMessage(sender.msg("messages.ai.help-create"))
-                    sender.sendMessage(sender.msg("messages.ai.help-edit"))
-                    sender.sendMessage(sender.msg("messages.ai.help-status"))
+                    sender.sendMsg("messages.ai.help-header")
+                    sender.sendMsg("messages.ai.help-create")
+                    sender.sendMsg("messages.ai.help-edit")
+                    sender.sendMsg("messages.ai.help-status")
                     return true
                 }
                 when (args[1].lowercase()) {
@@ -199,7 +200,7 @@ class AdminCommand(private val plugin: FrPass) : CommandExecutor, TabCompleter {
                     }
                     "edit" -> {
                         if (args.size < 4) {
-                            sender.sendMessage(sender.msg("messages.ai.usage-edit"))
+                            sender.sendMsg("messages.ai.usage-edit")
                             return true
                         }
                         val questId = args[2]
@@ -208,7 +209,7 @@ class AdminCommand(private val plugin: FrPass) : CommandExecutor, TabCompleter {
                     }
                     "create" -> {
                         if (args.size < 3) {
-                            sender.sendMessage(sender.msg("messages.ai.usage-create"))
+                            sender.sendMsg("messages.ai.usage-create")
                             return true
                         }
                         if (args[2].endsWith(".yml", ignoreCase = true) && args.size >= 4) {
@@ -227,7 +228,7 @@ class AdminCommand(private val plugin: FrPass) : CommandExecutor, TabCompleter {
                 }
             }
             else -> {
-                sender.sendMessage(sender.msg("messages.admin-usage"))
+                sender.sendMsg("messages.admin-usage")
             }
         }
         
@@ -237,7 +238,7 @@ class AdminCommand(private val plugin: FrPass) : CommandExecutor, TabCompleter {
     private fun requireOnlinePlayer(sender: CommandSender, name: String): Player? {
         val target = Bukkit.getPlayerExact(name) ?: Bukkit.getPlayer(name)
         if (target == null) {
-            sender.sendMessage(sender.msg("messages.player-not-found"))
+            sender.sendMsg("messages.player-not-found")
         }
         return target
     }

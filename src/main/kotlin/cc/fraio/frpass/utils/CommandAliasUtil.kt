@@ -97,4 +97,16 @@ object CommandAliasUtil {
             } catch (_: Throwable) {}
         }
     }
+
+    fun unregisterAll(plugin: FrPass) {
+        val commandMap = getCommandMap() ?: return
+        val knownCommands = getKnownCommands(commandMap)
+        val fallbackPrefix = plugin.name.lowercase()
+        for ((alias, cmd) in registeredCommands) {
+            cmd.unregister(commandMap)
+            knownCommands?.remove(alias, cmd)
+            knownCommands?.remove("$fallbackPrefix:$alias", cmd)
+        }
+        registeredCommands.clear()
+    }
 }

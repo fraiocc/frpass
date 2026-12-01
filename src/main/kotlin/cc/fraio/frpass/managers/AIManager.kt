@@ -4,7 +4,7 @@ import cc.fraio.frpass.FrPass
 import cc.fraio.frpass.ai.AIClient
 import cc.fraio.frpass.ai.AIQuestStorage
 import cc.fraio.frpass.quests.QuestType
-import cc.fraio.frpass.utils.msg
+import cc.fraio.frpass.utils.sendMsg
 import org.bukkit.command.CommandSender
 import org.bukkit.configuration.file.YamlConfiguration
 import java.util.function.Consumer
@@ -37,7 +37,7 @@ class AIManager(private val plugin: FrPass) {
 
     fun showStatus(sender: CommandSender) {
         val enabledStr = if (isEnabled()) "&aYES" else "&cNO"
-        sender.sendMessage(sender.msg("messages.ai.status-format", "%enabled%" to enabledStr, "%model%" to MODEL_NAME))
+        sender.sendMsg("messages.ai.status-format", "%enabled%" to enabledStr, "%model%" to MODEL_NAME)
     }
 
     private fun validate(config: YamlConfiguration): String? {
@@ -69,11 +69,11 @@ class AIManager(private val plugin: FrPass) {
         targetFile: String? = null
     ) {
         if (!isEnabled()) {
-            sender.sendMessage(sender.msg("messages.ai.disabled"))
+            sender.sendMsg("messages.ai.disabled")
             return
         }
 
-        sender.sendMessage(sender.msg("messages.ai.generating", "%prompt%" to prompt))
+        sender.sendMsg("messages.ai.generating", "%prompt%" to prompt)
 
         client.complete(
             apiUrl = API_URL,
@@ -90,7 +90,7 @@ class AIManager(private val plugin: FrPass) {
 
                     val error = validate(config)
                     if (error != null) {
-                        sender.sendMessage(sender.msg("messages.ai.invalid-yaml"))
+                        sender.sendMsg("messages.ai.invalid-yaml")
                         plugin.logger.warning("[AI] Quest rejected: $error")
                         return@Consumer
                     }
@@ -105,21 +105,21 @@ class AIManager(private val plugin: FrPass) {
                     val saved = storage.saveAll(questMap, targetFile)
                     for (res in saved) {
                         if (res.isUpdate) {
-                            sender.sendMessage(sender.msg("messages.ai.success-updated", "%quest%" to res.key, "%file%" to res.file.name))
+                            sender.sendMsg("messages.ai.success-updated", "%quest%" to res.key, "%file%" to res.file.name)
                         } else {
-                            sender.sendMessage(sender.msg("messages.ai.success-created", "%quest%" to res.key, "%file%" to res.file.name))
+                            sender.sendMsg("messages.ai.success-created", "%quest%" to res.key, "%file%" to res.file.name)
                         }
                     }
 
                     plugin.questManager.loadAll()
-                    sender.sendMessage(sender.msg("messages.ai.reloaded"))
+                    sender.sendMsg("messages.ai.reloaded")
                 } catch (e: Exception) {
-                    sender.sendMessage(sender.msg("messages.ai.error-save", "%error%" to (e.message ?: "unknown")))
+                    sender.sendMsg("messages.ai.error-save", "%error%" to (e.message ?: "unknown"))
                 }
             })
         }.exceptionally { throwable ->
             plugin.foliaLib.scheduler.runNextTick(Consumer { _ ->
-                sender.sendMessage(sender.msg("messages.ai.failed", "%error%" to (throwable.cause?.message ?: throwable.message ?: "unknown")))
+                sender.sendMsg("messages.ai.failed", "%error%" to (throwable.cause?.message ?: throwable.message ?: "unknown"))
             })
             null
         }
@@ -131,23 +131,23 @@ class AIManager(private val plugin: FrPass) {
         prompt: String
     ) {
         if (!isEnabled()) {
-            sender.sendMessage(sender.msg("messages.ai.disabled"))
+            sender.sendMsg("messages.ai.disabled")
             return
         }
 
         if (!KEY_REGEX.matches(questId)) {
-            sender.sendMessage(sender.msg("messages.ai.quest-not-found", "%quest%" to questId))
+            sender.sendMsg("messages.ai.quest-not-found", "%quest%" to questId)
             return
         }
 
         val pair = storage.readQuest(questId)
         if (pair == null) {
-            sender.sendMessage(sender.msg("messages.ai.quest-not-found", "%quest%" to questId))
+            sender.sendMsg("messages.ai.quest-not-found", "%quest%" to questId)
             return
         }
 
         val (file, existingYaml) = pair
-        sender.sendMessage(sender.msg("messages.ai.modifying", "%quest%" to questId, "%file%" to file.name))
+        sender.sendMsg("messages.ai.modifying", "%quest%" to questId, "%file%" to file.name)
 
         val instruction = """
             Modify this existing quest configuration according to the following instructions:
@@ -172,7 +172,7 @@ class AIManager(private val plugin: FrPass) {
 
                     val error = validate(config)
                     if (error != null) {
-                        sender.sendMessage(sender.msg("messages.ai.invalid-yaml"))
+                        sender.sendMsg("messages.ai.invalid-yaml")
                         plugin.logger.warning("[AI] Quest rejected: $error")
                         return@Consumer
                     }
@@ -182,21 +182,21 @@ class AIManager(private val plugin: FrPass) {
                         ?: section.getConfigurationSection(section.getKeys(false).firstOrNull() ?: "")
 
                     if (sub == null) {
-                        sender.sendMessage(sender.msg("messages.ai.invalid-yaml"))
+                        sender.sendMsg("messages.ai.invalid-yaml")
                         return@Consumer
                     }
 
                     val (target, _) = storage.saveQuest(questId, sub, file.name)
-                    sender.sendMessage(sender.msg("messages.ai.success-updated", "%quest%" to questId, "%file%" to target.name))
+                    sender.sendMsg("messages.ai.success-updated", "%quest%" to questId, "%file%" to target.name)
                     plugin.questManager.loadAll()
-                    sender.sendMessage(sender.msg("messages.ai.reloaded"))
+                    sender.sendMsg("messages.ai.reloaded")
                 } catch (e: Exception) {
-                    sender.sendMessage(sender.msg("messages.ai.error-save", "%error%" to (e.message ?: "unknown")))
+                    sender.sendMsg("messages.ai.error-save", "%error%" to (e.message ?: "unknown"))
                 }
             })
         }.exceptionally { throwable ->
             plugin.foliaLib.scheduler.runNextTick(Consumer { _ ->
-                sender.sendMessage(sender.msg("messages.ai.failed", "%error%" to (throwable.cause?.message ?: throwable.message ?: "unknown")))
+                sender.sendMsg("messages.ai.failed", "%error%" to (throwable.cause?.message ?: throwable.message ?: "unknown"))
             })
             null
         }

@@ -14,7 +14,11 @@ object ColorUtils {
     private val LEGACY_AMPERSAND_PATTERN = Pattern.compile("&([0-9a-fk-orA-FK-OR])")
     private val MINI_MESSAGE_PATTERN = Pattern.compile("<(?:/?[a-zA-Z0-9_#]+|[a-zA-Z0-9_#]+:[^>]+)>")
     private val miniMessage = MiniMessage.miniMessage()
-    private val legacySection = LegacyComponentSerializer.legacySection()
+    private val legacySection = LegacyComponentSerializer.builder()
+        .character('§')
+        .hexColors()
+        .useUnusualXRepeatedCharacterHexFormat()
+        .build()
 
     private val legacyToMiniMessage = mapOf(
         '0' to "<black>",
@@ -42,14 +46,40 @@ object ColorUtils {
     )
 
     fun colorize(player: Player?, text: String): String {
-        var result = PAPIHook.setPlaceholders(player, text)
+        return colorizeResolved(PAPIHook.setPlaceholders(player, text))
+    }
 
+    fun colorize(text: String): String = colorize(null, text)
+
+    fun colorize(player: Player?, list: List<String>): List<String> = list.map { colorize(player, it) }
+
+    fun colorize(list: List<String>): List<String> = colorize(null, list)
+
+    fun toComponent(player: Player?, text: String): Component {
+        val resolved = PAPIHook.setPlaceholders(player, text)
+        if (MINI_MESSAGE_PATTERN.matcher(resolved).find()) {
+            try {
+                return deserializeMiniMessage(resolved)
+            } catch (_: Exception) {}
+        }
+        return legacySection.deserialize(colorizeResolved(resolved))
+    }
+
+    fun toItemComponent(player: Player?, text: String): Component {
+        return toComponent(player, text).decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
+    }
+
+    fun toItemComponents(player: Player?, list: List<String>): List<Component> {
+        return list.map { toItemComponent(player, it) }
+    }
+
+    private fun colorizeResolved(resolved: String): String {
+        var result = resolved
         if (MINI_MESSAGE_PATTERN.matcher(result).find()) {
             try {
                 result = legacySection.serialize(deserializeMiniMessage(result))
             } catch (_: Exception) {}
         }
-
         if (result.contains("&#")) {
             val matcher = HEX_PATTERN.matcher(result)
             val buffer = StringBuffer()
@@ -60,36 +90,10 @@ object ColorUtils {
             matcher.appendTail(buffer)
             result = buffer.toString()
         }
-
         if (result.contains('&')) {
             result = LEGACY_AMPERSAND_PATTERN.matcher(result).replaceAll("§$1")
         }
-
         return result
-    }
-
-    fun colorize(text: String): String = colorize(null, text)
-
-    fun colorize(player: Player?, list: List<String>): List<String> = list.map { colorize(player, it) }
-
-    fun colorize(list: List<String>): List<String> = colorize(null, list)
-
-    fun toComponent(player: Player?, text: String): Component {
-        val withPlaceholders = PAPIHook.setPlaceholders(player, text)
-        if (MINI_MESSAGE_PATTERN.matcher(withPlaceholders).find()) {
-            try {
-                return deserializeMiniMessage(withPlaceholders)
-            } catch (_: Exception) {}
-        }
-        return legacySection.deserialize(colorize(player, text))
-    }
-
-    fun toItemComponent(player: Player?, text: String): Component {
-        return toComponent(player, text).decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
-    }
-
-    fun toItemComponents(player: Player?, list: List<String>): List<Component> {
-        return list.map { toItemComponent(player, it) }
     }
 
     private fun deserializeMiniMessage(input: String): Component {

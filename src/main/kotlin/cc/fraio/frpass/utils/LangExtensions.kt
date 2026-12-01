@@ -24,7 +24,3 @@ fun CommandSender.sendMsg(path: String, vararg placeholders: Pair<String, String
     }
     sendMessage(component)
 }
-
-fun langMsg(path: String, vararg placeholders: Pair<String, String>): String {
-    return FrPass.instance.langManager.getMessage(path, *placeholders)
-}

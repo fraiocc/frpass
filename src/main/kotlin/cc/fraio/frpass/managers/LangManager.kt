@@ -11,11 +11,11 @@ import java.util.concurrent.ConcurrentHashMap
 
 class LangManager(private val plugin: FrPass) {
 
-    private val messages = ConcurrentHashMap<String, String>()
+    @Volatile private var messages: Map<String, String> = emptyMap()
     @Volatile private var cachedPrefix: String = "&aFrPass &8» &7"
 
     fun load() {
-        messages.clear()
+        val loaded = HashMap<String, String>()
         cachedPrefix = plugin.configManager.config.getString("settings.prefix", "&aFrPass &8» &7") ?: "&aFrPass &8» &7"
 
         val lang = (plugin.configManager.config.getString("settings.lang", "en") ?: "en").lowercase()
@@ -43,26 +43,27 @@ class LangManager(private val plugin: FrPass) {
 
         plugin.getResource("lang/$lang.yml")?.use { defaultStream ->
             val defaultConfig = YamlConfiguration.loadConfiguration(InputStreamReader(defaultStream, Charsets.UTF_8))
-            cacheConfig(defaultConfig)
+            cacheConfig(defaultConfig, loaded)
         } ?: plugin.getResource("lang/en.yml")?.use { fallbackStream ->
             val fallbackConfig = YamlConfiguration.loadConfiguration(InputStreamReader(fallbackStream, Charsets.UTF_8))
-            cacheConfig(fallbackConfig)
+            cacheConfig(fallbackConfig, loaded)
         }
 
         if (file.exists()) {
             val config = YamlConfiguration.loadConfiguration(file)
-            cacheConfig(config)
+            cacheConfig(config, loaded)
         } else {
             plugin.logger.warning("[Lang] Language file lang/$lang.yml not found.")
         }
+        messages = loaded
     }
 
-    private fun cacheConfig(config: YamlConfiguration) {
+    private fun cacheConfig(config: YamlConfiguration, target: MutableMap<String, String>) {
         for (key in config.getKeys(true)) {
             if (config.isString(key)) {
-                messages[key] = config.getString(key) ?: ""
+                target[key] = config.getString(key) ?: ""
             } else if (config.isList(key)) {
-                messages[key] = config.getStringList(key).joinToString("\n")
+                target[key] = config.getStringList(key).joinToString("\n")
             }
         }
     }

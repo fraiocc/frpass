@@ -28,6 +28,8 @@ class FrSync(private val plugin: FrPass) {
         suppressUntil.set(System.currentTimeMillis() + durationMs)
     }
 
+    private var watcherThread: Thread? = null
+
     fun start() {
         if (isRunning.get()) return
         isRunning.set(true)
@@ -38,7 +40,7 @@ class FrSync(private val plugin: FrPass) {
 
             plugin.logger.info("[FrSync] File sync active.")
 
-            plugin.foliaLib.scheduler.runAsync(Consumer { _ ->
+            watcherThread = Thread({
                 while (isRunning.get()) {
                     val key: WatchKey
                     try {
@@ -68,7 +70,10 @@ class FrSync(private val plugin: FrPass) {
 
                     if (!key.reset()) break
                 }
-            })
+            }, "FrSync-Watcher").apply {
+                isDaemon = true
+                start()
+            }
 
         } catch (e: Exception) {
             plugin.logger.warning("[FrSync] Failed to initialize: ${e.message}")
@@ -126,6 +131,8 @@ class FrSync(private val plugin: FrPass) {
             pending?.cancel(false)
         }
         scheduler.shutdownNow()
+        watcherThread?.interrupt()
+        watcherThread = null
         registeredPaths.clear()
         try {
             watcher?.close()

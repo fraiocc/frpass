@@ -212,13 +212,22 @@ class PlayerDataManager(private val plugin: FrPass) {
     }
 
     private fun saveAsync(data: PlayerData) {
+        val prev = pendingSaves[data.uuid]
+        val done = CompletableFuture<Void>()
+        pendingSaves[data.uuid] = done
         plugin.foliaLib.scheduler.runAsync(Consumer { _ ->
+            try {
+                prev?.get(5, TimeUnit.SECONDS)
+            } catch (_: Exception) {}
             try {
                 plugin.databaseManager.getConnection()?.use { conn ->
                     executeUpdate(conn, data)
                 }
             } catch (e: Exception) {
                 plugin.logger.severe("Failed to async save player data for ${data.uuid}: ${e.message}")
+            } finally {
+                done.complete(null)
+                pendingSaves.remove(data.uuid, done)
             }
         })
     }
@@ -290,23 +299,15 @@ class PlayerDataManager(private val plugin: FrPass) {
 
     fun unloadPlayer(uuid: UUID) {
         val data = cache.remove(uuid) ?: return
-        val done = CompletableFuture<Void>()
-        pendingSaves[uuid] = done
-        plugin.foliaLib.scheduler.runAsync(Consumer { _ ->
-            try {
-                plugin.databaseManager.getConnection()?.use { conn ->
-                    executeUpdate(conn, data)
-                }
-            } catch (e: Exception) {
-                plugin.logger.severe("Failed to async save player data for ${data.uuid}: ${e.message}")
-            } finally {
-                done.complete(null)
-                pendingSaves.remove(uuid, done)
-            }
-        })
+        saveAsync(data)
     }
 
     fun saveAllSync() {
+        for (future in pendingSaves.values.toList()) {
+            try {
+                future.get(5, TimeUnit.SECONDS)
+            } catch (_: Exception) {}
+        }
         val snapshot = cache.values.toList()
         if (snapshot.isNotEmpty()) {
             saveAllBatch(snapshot)
@@ -318,7 +319,7 @@ class PlayerDataManager(private val plugin: FrPass) {
         if (amount <= 0) return
         val data = getPlayer(uuid) ?: return
         data.xp = (data.xp.toLong() + amount).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-        checkLevelUp(uuid, data)
+        checkLevelUp(uuid, data, saveOnLevelUp = false)
         savePlayer(uuid)
     }
 
@@ -326,7 +327,7 @@ class PlayerDataManager(private val plugin: FrPass) {
         if (xp < 0) return
         val data = getPlayer(uuid) ?: return
         data.xp = xp
-        checkLevelUp(uuid, data)
+        checkLevelUp(uuid, data, saveOnLevelUp = false)
         savePlayer(uuid)
     }
 
@@ -334,7 +335,7 @@ class PlayerDataManager(private val plugin: FrPass) {
         if (level < 0) return
         val data = getPlayer(uuid) ?: return
         data.level = level
-        checkLevelUp(uuid, data)
+        checkLevelUp(uuid, data, saveOnLevelUp = false)
         savePlayer(uuid)
     }
 
@@ -367,7 +368,7 @@ class PlayerDataManager(private val plugin: FrPass) {
         return count
     }
 
-    private fun checkLevelUp(uuid: UUID, data: PlayerData) {
+    private fun checkLevelUp(uuid: UUID, data: PlayerData, saveOnLevelUp: Boolean = true) {
         var nextTier = plugin.tierManager.getTier(data.level + 1)
         var leveledUp = false
         while (nextTier != null && nextTier.requiredXp > 0 && data.xp >= nextTier.requiredXp) {
@@ -403,7 +404,7 @@ class PlayerDataManager(private val plugin: FrPass) {
             
             nextTier = plugin.tierManager.getTier(data.level + 1)
         }
-        if (leveledUp) {
+        if (leveledUp && saveOnLevelUp) {
             savePlayer(uuid)
         }
     }

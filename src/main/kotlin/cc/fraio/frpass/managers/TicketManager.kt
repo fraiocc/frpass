@@ -2,12 +2,13 @@ package cc.fraio.frpass.managers
 
 import cc.fraio.frpass.FrPass
 import cc.fraio.frpass.utils.ItemBuilder
-import cc.fraio.frpass.utils.msg
+import cc.fraio.frpass.utils.sendMsg
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
 import org.bukkit.persistence.PersistentDataType
+import java.util.function.Consumer
 
 class TicketManager(private val plugin: FrPass) {
 
@@ -39,42 +40,26 @@ class TicketManager(private val plugin: FrPass) {
 
     fun giveTicket(player: Player, amount: Int = 1) {
         if (amount <= 0) return
-        val ticket = getTicketItem()
-        val maxStack = ticket.maxStackSize.coerceAtLeast(1)
+        plugin.foliaLib.scheduler.runAtEntity(player, Consumer { _ ->
+            if (!player.isOnline) return@Consumer
+            val ticket = getTicketItem()
+            val (given, pending) = addItemsFitting(player, ticket, amount)
 
-        var remaining = amount
-        var given = 0
-        var pending = 0
-
-        while (remaining > 0) {
-            val toAdd = remaining.coerceAtMost(maxStack)
-            val stack = ticket.clone().apply { this.amount = toAdd }
-            val leftovers = player.inventory.addItem(stack)
-            if (leftovers.isEmpty()) {
-                given += toAdd
-                remaining -= toAdd
-            } else {
-                val notAdded = leftovers.values.sumOf { it.amount }
-                val successfullyAdded = toAdd - notAdded
-                given += successfullyAdded
-                remaining -= successfullyAdded
-                pending += remaining
-                break
+            if (given > 0) {
+                player.sendMsg("messages.ticket-received", "%amount%" to given.toString())
             }
-        }
 
-        if (given > 0) {
-            player.sendMessage(player.msg("messages.ticket-received", "%amount%" to given.toString()))
-        }
-
-        if (pending > 0) {
-            val pd = plugin.playerDataManager.getPlayer(player.uniqueId)
-            if (pd != null) {
-                pd.pendingTickets += pending
-                plugin.playerDataManager.savePlayer(player.uniqueId)
+            if (pending > 0) {
+                val pd = plugin.playerDataManager.getPlayer(player.uniqueId)
+                if (pd != null) {
+                    pd.pendingTickets += pending
+                    plugin.playerDataManager.savePlayer(player.uniqueId)
+                    player.sendMsg("messages.ticket-queued", "%amount%" to pending.toString())
+                } else {
+                    dropStacks(player, ticket, pending)
+                }
             }
-            player.sendMessage(player.msg("messages.ticket-queued", "%amount%" to pending.toString()))
-        }
+        })
     }
 
     fun processPendingTickets(player: Player) {
@@ -82,30 +67,45 @@ class TicketManager(private val plugin: FrPass) {
         if (pd.pendingTickets <= 0) return
 
         val ticket = getTicketItem()
-        val maxStack = ticket.maxStackSize.coerceAtLeast(1)
-        var totalGiven = 0
+        val (given, _) = addItemsFitting(player, ticket, pd.pendingTickets)
+        if (given > 0) {
+            pd.pendingTickets = (pd.pendingTickets - given).coerceAtLeast(0)
+            plugin.playerDataManager.savePlayer(player.uniqueId)
+            player.sendMsg("messages.ticket-dequeued", "%amount%" to given.toString())
+        }
+    }
 
-        while (pd.pendingTickets > 0) {
-            val toAdd = pd.pendingTickets.coerceAtMost(maxStack)
-            val stack = ticket.clone().apply { this.amount = toAdd }
+    private fun addItemsFitting(player: Player, template: ItemStack, total: Int): Pair<Int, Int> {
+        val maxStack = template.maxStackSize.coerceAtLeast(1)
+        var remaining = total
+        var given = 0
+
+        while (remaining > 0) {
+            val toAdd = remaining.coerceAtMost(maxStack)
+            val stack = template.clone().apply { this.amount = toAdd }
             val leftovers = player.inventory.addItem(stack)
             if (leftovers.isEmpty()) {
-                totalGiven += toAdd
-                pd.pendingTickets -= toAdd
+                given += toAdd
+                remaining -= toAdd
             } else {
                 val notAdded = leftovers.values.sumOf { it.amount }
-                val successfullyAdded = toAdd - notAdded
-                if (successfullyAdded > 0) {
-                    totalGiven += successfullyAdded
-                    pd.pendingTickets -= successfullyAdded
-                }
+                val added = toAdd - notAdded
+                given += added
+                remaining -= added
                 break
             }
         }
+        return Pair(given, remaining)
+    }
 
-        if (totalGiven > 0) {
-            plugin.playerDataManager.savePlayer(player.uniqueId)
-            player.sendMessage(player.msg("messages.ticket-dequeued", "%amount%" to totalGiven.toString()))
+    private fun dropStacks(player: Player, template: ItemStack, total: Int) {
+        val maxStack = template.maxStackSize.coerceAtLeast(1)
+        var remaining = total
+        while (remaining > 0) {
+            val toDrop = remaining.coerceAtMost(maxStack)
+            val stack = template.clone().apply { this.amount = toDrop }
+            player.world.dropItemNaturally(player.location, stack)
+            remaining -= toDrop
         }
     }
 }

@@ -89,9 +89,11 @@ class DatabaseManager(private val plugin: FrPass) {
         config.maximumPoolSize = cfg.getInt("database.maximumPoolSize", 10)
         config.minimumIdle = cfg.getInt("database.minimumIdle", 2)
         config.connectionTimeout = cfg.getLong("database.connectionTimeout", 30000L)
-        config.addDataSourceProperty("cachePrepStmts", "true")
-        config.addDataSourceProperty("prepStmtCacheSize", "250")
-        config.addDataSourceProperty("prepStmtCacheSqlLimit", "2048")
+        if (databaseType == "MYSQL" || databaseType == "MARIADB") {
+            config.addDataSourceProperty("cachePrepStmts", "true")
+            config.addDataSourceProperty("prepStmtCacheSize", "250")
+            config.addDataSourceProperty("prepStmtCacheSqlLimit", "2048")
+        }
     }
 
     private fun createTables() {
@@ -153,6 +155,10 @@ class DatabaseManager(private val plugin: FrPass) {
                             }
                         }
                     }
+
+                    try {
+                        stmt.execute("CREATE INDEX idx_player_data_rank ON player_data (level DESC, xp DESC)")
+                    } catch (_: Exception) {}
                 }
             }
         } catch (e: SQLException) {

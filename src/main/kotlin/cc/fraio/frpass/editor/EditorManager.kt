@@ -2,7 +2,6 @@ package cc.fraio.frpass.editor
 
 import cc.fraio.frpass.FrPass
 import cc.fraio.frpass.menus.MenuSupport
-import cc.fraio.frpass.utils.msg
 import cc.fraio.frpass.utils.sendMsg
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
@@ -90,13 +89,13 @@ class EditorManager(private val plugin: FrPass) {
     fun promptQuestInput(player: Player, data: QuestEditorData, inputType: EditorInputType, promptText: String) {
         activeSessions[player.uniqueId] = EditorSession(questData = data, inputType = inputType, prompt = promptText)
         player.closeInventory()
-        player.sendMessage(player.msg("messages.editor.prompt-input", "%prompt%" to promptText))
+        player.sendMsg("messages.editor.prompt-input", "%prompt%" to promptText)
     }
 
     fun promptTierInput(player: Player, data: TierEditorData, inputType: EditorInputType, promptText: String) {
         activeSessions[player.uniqueId] = EditorSession(tierData = data, inputType = inputType, prompt = promptText)
         player.closeInventory()
-        player.sendMessage(player.msg("messages.editor.prompt-input", "%prompt%" to promptText))
+        player.sendMsg("messages.editor.prompt-input", "%prompt%" to promptText)
     }
 
     fun applySessionInput(player: Player, session: EditorSession, input: String) {
@@ -106,7 +105,7 @@ class EditorManager(private val plugin: FrPass) {
         plugin.foliaLib.scheduler.runAtEntity(player, Consumer { _ ->
             if (!player.isOnline) return@Consumer
             if (trimmed.equals("cancel", ignoreCase = true)) {
-                player.sendMessage(player.msg("messages.editor.cancelled"))
+                player.sendMsg("messages.editor.cancelled")
                 session.questData?.let { questMenu.openEdit(player, it) }
                 session.tierData?.let { tierMenu.openEdit(player, it) }
                 return@Consumer

@@ -93,12 +93,15 @@ class RewardManager(private val plugin: FrPass) {
     }
 
     private fun executeMoneyReward(player: Player, content: String) {
-        val amount = content.toDoubleOrNull()
-        if (amount != null && VaultHook.economy != null) {
-            VaultHook.economy?.depositPlayer(player, amount)
-        } else if (VaultHook.economy == null) {
+        val amount = content.toDoubleOrNull() ?: return
+        val eco = VaultHook.economy
+        if (eco == null) {
             plugin.logger.warning("Vault economy is not hooked, but [MONEY] reward was triggered ($content).")
+            return
         }
+        plugin.foliaLib.scheduler.runNextTick(Consumer { _ ->
+            eco.depositPlayer(player, amount)
+        })
     }
 
     private fun executeXpReward(player: Player, content: String) {

@@ -13,16 +13,17 @@ class ConfigMigrator(private val plugin: FrPass) {
         if (!configFile.exists()) return
 
         val bundled = loadBundled("config.yml") ?: return
+        val bundledVersion = bundled.getInt("config-version", 0)
         val current = YamlConfiguration.loadConfiguration(configFile).getInt("config-version", 0)
-        if (current >= bundled.getInt("config-version", 0)) return
+        if (current >= bundledVersion) return
 
         for (name in MenuManager.MENU_FILES) {
-            merge(File(plugin.dataFolder, "menus/$name"), "menus/$name")
+            merge(File(plugin.dataFolder, "menus/$name"), "menus/$name", bumpVersion = null)
         }
-        merge(configFile, "config.yml")
+        merge(configFile, "config.yml", bumpVersion = bundledVersion)
     }
 
-    private fun merge(file: File, resource: String) {
+    private fun merge(file: File, resource: String, bumpVersion: Int?) {
         if (!file.exists()) return
         val bundled = loadBundled(resource) ?: return
         val user = YamlConfiguration.loadConfiguration(file)
@@ -35,10 +36,16 @@ class ConfigMigrator(private val plugin: FrPass) {
             user.setInlineComments(key, bundled.getInlineComments(key))
             added++
         }
+        if (bumpVersion != null && user.getInt("config-version", 0) != bumpVersion) {
+            user.set("config-version", bumpVersion)
+            user.setComments("config-version", bundled.getComments("config-version"))
+            user.setInlineComments("config-version", bundled.getInlineComments("config-version"))
+            added++
+        }
         if (added == 0) return
 
         user.save(file)
-        plugin.logger.info("Added $added new default setting(s) to ${file.name}.")
+        plugin.logger.info("Updated ${file.name} ($added change(s)).")
     }
 
     private fun loadBundled(resource: String): YamlConfiguration? {

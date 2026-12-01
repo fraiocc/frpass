@@ -34,7 +34,7 @@ class MenuManager(private val plugin: FrPass) {
     enum class MenuType { MAIN, QUESTS, PASS, LEADERBOARD }
 
     private val openMenus = ConcurrentHashMap<UUID, Pair<MenuType, Int>>()
-    private val configCache = ConcurrentHashMap<String, YamlConfiguration>()
+    @Volatile private var configCache: Map<String, YamlConfiguration> = emptyMap()
     private val activeRerolls = ConcurrentHashMap<UUID, MutableSet<String>>()
 
     val mainMenu = MainMenu(plugin)
@@ -61,9 +61,8 @@ class MenuManager(private val plugin: FrPass) {
     }
 
     fun loadMenuConfigs() {
-        configCache.clear()
-        val menuNames = MENU_FILES
-        for (name in menuNames) {
+        val loaded = HashMap<String, YamlConfiguration>()
+        for (name in MENU_FILES) {
             val file = File(plugin.dataFolder, "menus/$name")
             if (file.exists()) {
                 val config = YamlConfiguration.loadConfiguration(file)
@@ -71,9 +70,10 @@ class MenuManager(private val plugin: FrPass) {
                     val defaultConfig = YamlConfiguration.loadConfiguration(InputStreamReader(defaultStream, Charsets.UTF_8))
                     config.setDefaults(defaultConfig)
                 }
-                configCache[name] = config
+                loaded[name] = config
             }
         }
+        configCache = loaded
     }
 
     fun getMenuConfig(name: String): YamlConfiguration {
@@ -88,7 +88,7 @@ class MenuManager(private val plugin: FrPass) {
                 val defaultConfig = YamlConfiguration.loadConfiguration(InputStreamReader(defaultStream, Charsets.UTF_8))
                 config.setDefaults(defaultConfig)
             }
-            configCache[name] = config
+            configCache = configCache + (name to config)
             config
         }
     }
