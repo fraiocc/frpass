@@ -4,7 +4,6 @@ import cc.fraio.frpass.FrPass
 import cc.fraio.frpass.quests.QuestType
 import com.tcoded.folialib.wrapper.task.WrappedTask
 import org.bukkit.Bukkit
-import org.bukkit.Location
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -12,7 +11,9 @@ import java.util.function.Consumer
 
 class QuestTasks(private val plugin: FrPass) {
 
-    private val lastLocations = ConcurrentHashMap<UUID, Location>()
+    private data class WalkPos(val worldId: UUID, val x: Double, val z: Double)
+
+    private val lastLocations = ConcurrentHashMap<UUID, WalkPos>()
     private val accumulatedWalk = ConcurrentHashMap<UUID, Double>()
     private var walkTask: WrappedTask? = null
     private var playtimeTask: WrappedTask? = null
@@ -36,7 +37,9 @@ class QuestTasks(private val plugin: FrPass) {
 
                 plugin.foliaLib.scheduler.runAtEntity(player, Consumer { _ ->
                     if (!player.isOnline) return@Consumer
-                    val current = player.location
+                    val loc = player.location
+                    val worldId = loc.world?.uid ?: return@Consumer
+                    val current = WalkPos(worldId, loc.x, loc.z)
                     val last = lastLocations[player.uniqueId]
 
                     if (player.isInsideVehicle || player.isGliding || player.isFlying) {
@@ -44,10 +47,8 @@ class QuestTasks(private val plugin: FrPass) {
                         return@Consumer
                     }
 
-                    if (last != null && last.world == current.world) {
-                        val dx = current.x - last.x
-                        val dz = current.z - last.z
-                        val dist = kotlin.math.hypot(dx, dz)
+                    if (last != null && last.worldId == worldId) {
+                        val dist = kotlin.math.hypot(current.x - last.x, current.z - last.z)
                         if (dist > 0.1 && dist <= 25.0) {
                             val acc = (accumulatedWalk[player.uniqueId] ?: 0.0) + dist
                             if (acc >= 1.0) {
@@ -81,7 +82,7 @@ class QuestTasks(private val plugin: FrPass) {
         playtimeTask?.cancel()
         playtimeTask = null
     }
-    
+
     fun cleanPlayer(uuid: UUID) {
         lastLocations.remove(uuid)
         accumulatedWalk.remove(uuid)

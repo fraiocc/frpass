@@ -41,7 +41,10 @@ class LeaderboardManager(private val plugin: FrPass) {
                             val uuid = runCatching { UUID.fromString(rs.getString("uuid")) }.getOrNull() ?: continue
                             val dbName = runCatching { rs.getString("name") }.getOrNull()?.takeIf { it.isNotBlank() }
                             val name = dbName ?: Bukkit.getOfflinePlayer(uuid).name ?: unknown
-                            result.add(LeaderboardEntry(uuid, name, rs.getInt("level"), rs.getInt("xp")))
+                            val profile = runCatching {
+                                Bukkit.createProfile(uuid, name).apply { complete(false) }
+                            }.getOrNull()
+                            result.add(LeaderboardEntry(uuid, name, rs.getInt("level"), rs.getInt("xp"), profile))
                         }
                         entries = result
                     }

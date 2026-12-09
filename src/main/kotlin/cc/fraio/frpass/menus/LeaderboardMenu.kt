@@ -52,7 +52,11 @@ class LeaderboardMenu(private val plugin: FrPass) {
 
                 val meta = item.itemMeta
                 if (meta is SkullMeta) {
-                    meta.owningPlayer = Bukkit.getOfflinePlayer(entry.uuid)
+                    if (entry.profile != null) {
+                        meta.playerProfile = entry.profile
+                    } else {
+                        meta.owningPlayer = Bukkit.getOfflinePlayer(entry.uuid)
+                    }
                     item.itemMeta = meta
                 }
                 inv.setItem(slot, item)

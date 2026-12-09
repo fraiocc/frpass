@@ -15,5 +15,6 @@ data class PlayerData(
     val questProgress: MutableMap<String, Int> = ConcurrentHashMap(),
     @Volatile var questCycle: Int = 0,
     @Volatile var activeQuests: MutableList<String> = CopyOnWriteArrayList(),
-    @Volatile var pendingTickets: Int = 0
+    @Volatile var pendingTickets: Int = 0,
+    @Volatile var dirty: Boolean = false
 )

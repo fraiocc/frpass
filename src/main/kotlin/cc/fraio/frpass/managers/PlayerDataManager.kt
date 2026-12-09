@@ -23,9 +23,9 @@ class PlayerDataManager(private val plugin: FrPass) {
     fun init() {
         autoSaveTask?.cancel()
         autoSaveTask = plugin.foliaLib.scheduler.runTimerAsync(Runnable {
-            val snapshot = cache.values.toList()
-            if (snapshot.isNotEmpty()) {
-                saveAllBatch(snapshot)
+            val dirtyEntries = cache.values.filter { it.dirty }
+            if (dirtyEntries.isNotEmpty()) {
+                saveAllBatch(dirtyEntries)
             }
         }, 5L, 5L, TimeUnit.MINUTES)
     }
@@ -145,17 +145,20 @@ class PlayerDataManager(private val plugin: FrPass) {
                                     data.questCycle = currentCycle
                                     data.questProgress.clear()
                                     assignQuests(data)
+                                    data.dirty = true
                                 } else if (mode == "ALL") {
                                     data.activeQuests = CopyOnWriteArrayList(plugin.questManager.quests.keys)
                                 } else {
                                     val validActive = data.activeQuests.filter { plugin.questManager.quests.containsKey(it) }
                                     if (validActive.size != data.activeQuests.size) {
                                         data.activeQuests = CopyOnWriteArrayList(validActive)
+                                        data.dirty = true
                                     }
                                 }
 
                                 if (data.activeQuests.isEmpty()) {
                                     assignQuests(data)
+                                    data.dirty = true
                                 }
 
                                 if (Bukkit.getPlayer(uuid) != null) {
@@ -208,6 +211,7 @@ class PlayerDataManager(private val plugin: FrPass) {
 
     fun savePlayer(uuid: UUID) {
         val data = cache[uuid] ?: return
+        data.dirty = true
         saveAsync(data)
     }
 
@@ -222,6 +226,7 @@ class PlayerDataManager(private val plugin: FrPass) {
             try {
                 plugin.databaseManager.getConnection()?.use { conn ->
                     executeUpdate(conn, data)
+                    data.dirty = false
                 }
             } catch (e: Exception) {
                 plugin.logger.severe("Failed to async save player data for ${data.uuid}: ${e.message}")
@@ -281,6 +286,7 @@ class PlayerDataManager(private val plugin: FrPass) {
                         stmt.executeBatch()
                     }
                     conn.commit()
+                    entries.forEach { it.dirty = false }
                 } catch (e: Exception) {
                     runCatching { conn.rollback() }
                     throw e
@@ -308,9 +314,9 @@ class PlayerDataManager(private val plugin: FrPass) {
                 future.get(5, TimeUnit.SECONDS)
             } catch (_: Exception) {}
         }
-        val snapshot = cache.values.toList()
-        if (snapshot.isNotEmpty()) {
-            saveAllBatch(snapshot)
+        val dirtyEntries = cache.values.filter { it.dirty }
+        if (dirtyEntries.isNotEmpty()) {
+            saveAllBatch(dirtyEntries)
         }
         cache.clear()
     }
@@ -400,6 +406,7 @@ class PlayerDataManager(private val plugin: FrPass) {
                     )
                     SoundUtils.play(player, soundStr)
                 })
+                plugin.webhookManager.sendTierUp(player.name, newTierLevel)
             }
             
             nextTier = plugin.tierManager.getTier(data.level + 1)

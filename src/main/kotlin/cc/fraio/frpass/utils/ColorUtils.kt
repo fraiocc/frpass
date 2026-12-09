@@ -46,7 +46,8 @@ object ColorUtils {
     )
 
     fun colorize(player: Player?, text: String): String {
-        return colorizeResolved(PAPIHook.setPlaceholders(player, text))
+        val resolved = if (text.indexOf('%') != -1) PAPIHook.setPlaceholders(player, text) else text
+        return colorizeResolved(resolved)
     }
 
     fun colorize(text: String): String = colorize(null, text)
@@ -56,8 +57,11 @@ object ColorUtils {
     fun colorize(list: List<String>): List<String> = colorize(null, list)
 
     fun toComponent(player: Player?, text: String): Component {
-        val resolved = PAPIHook.setPlaceholders(player, text)
-        if (MINI_MESSAGE_PATTERN.matcher(resolved).find()) {
+        val resolved = if (text.indexOf('%') != -1) PAPIHook.setPlaceholders(player, text) else text
+        if (resolved.indexOf('<') == -1 && resolved.indexOf('&') == -1 && resolved.indexOf('§') == -1) {
+            return Component.text(resolved)
+        }
+        if (resolved.indexOf('<') != -1 && MINI_MESSAGE_PATTERN.matcher(resolved).find()) {
             try {
                 return deserializeMiniMessage(resolved)
             } catch (_: Exception) {}
@@ -74,8 +78,11 @@ object ColorUtils {
     }
 
     private fun colorizeResolved(resolved: String): String {
+        if (resolved.indexOf('<') == -1 && resolved.indexOf('&') == -1 && resolved.indexOf('§') == -1) {
+            return resolved
+        }
         var result = resolved
-        if (MINI_MESSAGE_PATTERN.matcher(result).find()) {
+        if (result.indexOf('<') != -1 && MINI_MESSAGE_PATTERN.matcher(result).find()) {
             try {
                 result = legacySection.serialize(deserializeMiniMessage(result))
             } catch (_: Exception) {}

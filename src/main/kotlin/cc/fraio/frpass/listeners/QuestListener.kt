@@ -23,8 +23,9 @@ import org.bukkit.event.player.PlayerExpChangeEvent
 import org.bukkit.event.player.PlayerFishEvent
 import org.bukkit.event.player.PlayerItemConsumeEvent
 import org.bukkit.event.player.PlayerShearEntityEvent
-import java.util.Collections
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
 
 class QuestListener(private val plugin: FrPass) : Listener {
 
@@ -51,20 +52,25 @@ class QuestListener(private val plugin: FrPass) : Listener {
         constructor(block: Block) : this(block.world.uid, block.x, block.y, block.z)
     }
 
-    private val placedBlocks: MutableSet<BlockPos> = Collections.synchronizedSet(
-        Collections.newSetFromMap(object : LinkedHashMap<BlockPos, Boolean>(16384, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<BlockPos, Boolean>?): Boolean {
-                return size > 50000
+    private val placedBlocks: MutableSet<BlockPos> = ConcurrentHashMap.newKeySet()
+    private val placedOrder = ConcurrentLinkedQueue<BlockPos>()
+
+    private fun trackPlacedBlock(pos: BlockPos) {
+        if (placedBlocks.add(pos)) {
+            placedOrder.offer(pos)
+            while (placedBlocks.size > 50000) {
+                val oldest = placedOrder.poll() ?: break
+                placedBlocks.remove(oldest)
             }
-        })
-    )
+        }
+    }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun onBlockBreak(event: BlockBreakEvent) {
         val block = event.block
         val type = block.type
 
-        if (placedBlocks.remove(BlockPos(block))) return
+        if (plugin.questManager.shouldTrackBlock(type.name) && placedBlocks.remove(BlockPos(block))) return
 
         if (type !in VERTICAL_PLANTS) {
             val blockData = block.blockData
@@ -78,7 +84,9 @@ class QuestListener(private val plugin: FrPass) : Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun onBlockPlace(event: BlockPlaceEvent) {
-        placedBlocks.add(BlockPos(event.blockPlaced))
+        if (plugin.questManager.shouldTrackBlock(event.blockPlaced.type.name)) {
+            trackPlacedBlock(BlockPos(event.blockPlaced))
+        }
         plugin.questManager.handleProgress(event.player, QuestType.PLACE_BLOCK, event.block.type.name, 1)
     }
 
@@ -95,7 +103,7 @@ class QuestListener(private val plugin: FrPass) : Listener {
     private fun shiftPlacedBlocks(blocks: List<Block>, dir: org.bukkit.block.BlockFace) {
         val moved = blocks.map { BlockPos(it) }.filter { placedBlocks.remove(it) }
         for (pos in moved) {
-            placedBlocks.add(BlockPos(pos.world, pos.x + dir.modX, pos.y + dir.modY, pos.z + dir.modZ))
+            trackPlacedBlock(BlockPos(pos.world, pos.x + dir.modX, pos.y + dir.modY, pos.z + dir.modZ))
         }
     }
 

@@ -25,6 +25,19 @@ class QuestManager(private val plugin: FrPass) {
     var quests: Map<String, Quest> = emptyMap()
         private set
 
+    @Volatile
+    private var questsByType: Map<QuestType, List<Quest>> = emptyMap()
+
+    @Volatile
+    private var trackedBreakTargets: Set<String> = emptySet()
+
+    @Volatile
+    private var trackAllBreakBlocks: Boolean = false
+
+    fun shouldTrackBlock(materialName: String): Boolean {
+        return trackAllBreakBlocks || trackedBreakTargets.contains(materialName.uppercase())
+    }
+
     fun loadAll() {
         val loaded = HashMap<String, Quest>()
         val folder = File(plugin.dataFolder, "core/quests")
@@ -63,6 +76,10 @@ class QuestManager(private val plugin: FrPass) {
             }
         }
         quests = loaded
+        questsByType = loaded.values.groupBy { it.type }
+        val breakQuests = questsByType[QuestType.BREAK_BLOCK].orEmpty()
+        trackAllBreakBlocks = breakQuests.any { it.target.isNullOrBlank() }
+        trackedBreakTargets = breakQuests.mapNotNull { it.target?.uppercase()?.takeIf { t -> t.isNotBlank() } }.toSet()
         plugin.logger.info("Loaded ${loaded.size} quests.")
     }
 
@@ -73,10 +90,15 @@ class QuestManager(private val plugin: FrPass) {
         }
         val data = plugin.playerDataManager.getPlayer(player.uniqueId) ?: return
         if (data.activeQuests.isEmpty()) return
-        
-        for (questId in data.activeQuests) {
-            val quest = quests[questId] ?: continue
-            if (quest.type != type) continue
+
+        val candidates = if (data.activeQuests.size > 15) {
+            val activeSet = data.activeQuests.toHashSet()
+            (questsByType[type] ?: emptyList()).filter { it.id in activeSet }
+        } else {
+            data.activeQuests.mapNotNull { quests[it] }.filter { it.type == type }
+        }
+
+        for (quest in candidates) {
             if (!quest.target.isNullOrEmpty() && !quest.target.equals(target, ignoreCase = true)) continue
             applyQuestProgress(player, data, quest, amount)
         }
@@ -102,6 +124,7 @@ class QuestManager(private val plugin: FrPass) {
         if (event.isCancelled) return false
 
         data.questProgress[quest.id] = newProgress
+        data.dirty = true
         if (isCompleted) {
             onQuestComplete(player, quest)
         } else if (plugin.configManager.config.getBoolean("settings.quest-actionbar", true)) {
@@ -130,6 +153,7 @@ class QuestManager(private val plugin: FrPass) {
         if (event.isCancelled) return false
 
         data.questProgress[quest.id] = quest.requiredAmount
+        data.dirty = true
         onQuestComplete(player, quest)
         plugin.playerDataManager.savePlayer(player.uniqueId)
         return true
@@ -140,6 +164,7 @@ class QuestManager(private val plugin: FrPass) {
         val awardedXp = (quest.rewardXp * multiplier).roundToInt().coerceAtLeast(0)
         plugin.playerDataManager.addXp(player.uniqueId, awardedXp)
         plugin.rewardManager.giveRewards(player, quest.extraRewards)
+        plugin.webhookManager.sendQuestComplete(player.name, quest.displayName ?: quest.id, awardedXp)
         
         val prefix = plugin.configManager.config.getString("settings.prefix") ?: ""
         val soundStr = plugin.configManager.config.getString("settings.sounds.quest-complete")
@@ -169,10 +194,12 @@ class QuestManager(private val plugin: FrPass) {
         if (activeQuests.any { (data.questProgress[it.id] ?: 0) < it.requiredAmount }) return
 
         data.questProgress[CYCLE_BONUS_KEY] = 1
+        data.dirty = true
         val bonusXp = cfg.getInt("quest-system.completion-bonus.xp", 250).coerceAtLeast(0)
         val bonusRewards = cfg.getStringList("quest-system.completion-bonus.rewards")
         if (bonusXp > 0) plugin.playerDataManager.addXp(player.uniqueId, bonusXp)
         if (bonusRewards.isNotEmpty()) plugin.rewardManager.giveRewards(player, bonusRewards)
+        plugin.webhookManager.sendAllQuestsComplete(player.name, bonusXp)
 
         plugin.foliaLib.scheduler.runAtEntity(player, Consumer { _ ->
             if (player.isOnline) {
