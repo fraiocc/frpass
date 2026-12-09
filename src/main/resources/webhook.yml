@@ -1,0 +1,41 @@
+enabled: false
+url: "https://discord.com/api/webhooks/YOUR_WEBHOOK_ID/YOUR_WEBHOOK_TOKEN"
+username: "FrPass"
+avatar-url: ""
+
+events:
+  tier-up:
+    enabled: true
+    min-tier: 10 # Only send webhook when reaching this tier or higher (set 1 for every tier)
+    color: "#FFD700"
+    title: "Battlepass Tier Reached"
+    description: "**%player%** has reached **Tier %tier%**!"
+    footer: "FrPass"
+
+  quest-complete:
+    enabled: false
+    color: "#55FF55"
+    title: "Quest Completed"
+    description: "**%player%** completed **%quest%** (+%xp% XP)!"
+    footer: "FrPass"
+
+  all-quests-complete:
+    enabled: true
+    color: "#FFAA00"
+    title: "All Quests Completed"
+    description: "**%player%** completed all active quests and earned **+%xp% Bonus XP**!"
+    footer: "FrPass"
+
+  premium-unlock:
+    enabled: true
+    color: "#AA00AA"
+    title: "Premium Unlocked"
+    description: "**%player%** unlocked the **Premium Battlepass** (%source%)!"
+    footer: "FrPass"
+
+  boost-start:
+    enabled: true
+    color: "#55FFFF"
+    title: "XP Boost Activated"
+    description: "A global **%multiplier%x XP Boost** is now active for **%duration%**!"
+    footer: "FrPass"

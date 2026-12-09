@@ -162,6 +162,7 @@ class AdminCommand(private val plugin: FrPass) : CommandExecutor, TabCompleter {
                     return true
                 }
                 plugin.boostManager.activate(multiplier, durationMs)
+                plugin.webhookManager.sendBoostStart(multiplier, plugin.boostManager.formatRemaining(null))
                 val msgText = plugin.langManager.getMessage(
                     null,
                     "messages.boost-activated",

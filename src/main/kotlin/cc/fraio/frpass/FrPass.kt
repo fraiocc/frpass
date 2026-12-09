@@ -26,6 +26,7 @@ import cc.fraio.frpass.managers.QuestManager
 import cc.fraio.frpass.managers.RewardManager
 import cc.fraio.frpass.managers.TicketManager
 import cc.fraio.frpass.managers.TierManager
+import cc.fraio.frpass.managers.WebhookManager
 import cc.fraio.frpass.menus.MenuManager
 import cc.fraio.frpass.tasks.QuestTasks
 import cc.fraio.frpass.utils.CommandAliasUtil
@@ -53,6 +54,7 @@ class FrPass : JavaPlugin() {
     lateinit var questTasks: QuestTasks private set
     lateinit var cycleManager: CycleManager private set
     lateinit var boostManager: BoostManager private set
+    lateinit var webhookManager: WebhookManager private set
     lateinit var leaderboardManager: LeaderboardManager private set
     lateinit var updateChecker: UpdateChecker private set
     lateinit var ticketManager: TicketManager private set
@@ -109,6 +111,8 @@ class FrPass : JavaPlugin() {
         rewardManager = RewardManager(this)
         cycleManager = CycleManager(this)
         boostManager = BoostManager(this)
+        webhookManager = WebhookManager(this)
+        webhookManager.load()
         
         playerDataManager = PlayerDataManager(this)
         playerDataManager.init()
@@ -168,6 +172,7 @@ class FrPass : JavaPlugin() {
         ItemBuilder.clearCache()
         configManager.reload()
         langManager.load()
+        webhookManager.load()
         tierManager.loadAll()
         questManager.loadAll()
         playerDataManager.syncOnlinePlayers()

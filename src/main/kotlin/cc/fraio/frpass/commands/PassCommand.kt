@@ -151,6 +151,7 @@ class PassCommand(private val plugin: FrPass) : CommandExecutor, TabCompleter {
 
         targetData.premium = true
         plugin.playerDataManager.savePlayer(target.uniqueId)
+        plugin.webhookManager.sendPremiumUnlock(target.name, "Gift from ${sender.name}")
 
         sender.sendMsg("messages.gift-sent", "%player%" to target.name)
         target.sendMsg("messages.gift-received", "%player%" to sender.name)

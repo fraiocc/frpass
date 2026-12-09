@@ -41,6 +41,7 @@ class TicketListener(private val plugin: FrPass) : Listener {
         }
 
         FrPassProvider.get().setPremium(player.uniqueId, true)
+        plugin.webhookManager.sendPremiumUnlock(player.name, "Ticket")
 
         val soundName = plugin.configManager.config.getString("settings.sounds.level-up", "ENTITY_PLAYER_LEVELUP")
         SoundUtils.play(player, soundName)
