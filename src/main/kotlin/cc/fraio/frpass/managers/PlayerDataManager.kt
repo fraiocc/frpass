@@ -305,7 +305,9 @@ class PlayerDataManager(private val plugin: FrPass) {
 
     fun unloadPlayer(uuid: UUID) {
         val data = cache.remove(uuid) ?: return
-        saveAsync(data)
+        if (data.dirty) {
+            saveAsync(data)
+        }
     }
 
     fun saveAllSync() {

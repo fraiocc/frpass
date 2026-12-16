@@ -101,6 +101,7 @@ class QuestListener(private val plugin: FrPass) : Listener {
     }
 
     private fun shiftPlacedBlocks(blocks: List<Block>, dir: org.bukkit.block.BlockFace) {
+        if (placedBlocks.isEmpty() || blocks.isEmpty()) return
         val moved = blocks.map { BlockPos(it) }.filter { placedBlocks.remove(it) }
         for (pos in moved) {
             trackPlacedBlock(BlockPos(pos.world, pos.x + dir.modX, pos.y + dir.modY, pos.z + dir.modZ))

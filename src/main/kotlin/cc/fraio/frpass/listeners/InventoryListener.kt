@@ -157,11 +157,10 @@ class InventoryListener(private val plugin: FrPass) : Listener {
                 count++
             }
         }
-        plugin.playerDataManager.savePlayer(player.uniqueId)
-
         if (count == 0) {
             player.sendMsg("messages.reroll-no-available-quests")
         } else {
+            plugin.playerDataManager.savePlayer(player.uniqueId)
             player.sendMsg("messages.reroll-success", "%count%" to count.toString())
         }
     }

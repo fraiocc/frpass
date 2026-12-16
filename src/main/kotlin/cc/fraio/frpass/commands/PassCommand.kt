@@ -51,14 +51,12 @@ class PassCommand(private val plugin: FrPass) : CommandExecutor, TabCompleter {
         }
         sender.sendMsg("messages.top-header")
         entries.forEachIndexed { index, entry ->
-            sender.sendMessage(
-                sender.msg(
-                    "messages.top-line",
-                    "%rank%" to (index + 1).toString(),
-                    "%name%" to entry.name,
-                    "%tier%" to entry.level.toString(),
-                    "%xp%" to entry.xp.toString()
-                )
+            sender.sendMsg(
+                "messages.top-line",
+                "%rank%" to (index + 1).toString(),
+                "%name%" to entry.name,
+                "%tier%" to entry.level.toString(),
+                "%xp%" to entry.xp.toString()
             )
         }
     }

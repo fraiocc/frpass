@@ -130,12 +130,10 @@ class AdminCommand(private val plugin: FrPass) : CommandExecutor, TabCompleter {
             "boost" -> {
                 if (args.size < 2) {
                     if (plugin.boostManager.isActive()) {
-                        sender.sendMessage(
-                            sender.msg(
-                                "messages.boost-status",
-                                "%multiplier%" to plugin.boostManager.getGlobalMultiplier().toString(),
-                                "%time%" to plugin.boostManager.formatRemaining(sender as? Player)
-                            )
+                        sender.sendMsg(
+                            "messages.boost-status",
+                            "%multiplier%" to plugin.boostManager.getGlobalMultiplier().toString(),
+                            "%time%" to plugin.boostManager.formatRemaining(sender as? Player)
                         )
                     } else {
                         sender.sendMsg("messages.usage-boost")
@@ -163,17 +161,17 @@ class AdminCommand(private val plugin: FrPass) : CommandExecutor, TabCompleter {
                 }
                 plugin.boostManager.activate(multiplier, durationMs)
                 plugin.webhookManager.sendBoostStart(multiplier, plugin.boostManager.formatRemaining(null))
-                val msgText = plugin.langManager.getMessage(
+                val msgComponent = plugin.langManager.getComponent(
                     null,
                     "messages.boost-activated",
                     "%multiplier%" to multiplier.toString(),
                     "%time%" to plugin.boostManager.formatRemaining(null)
                 )
                 for (online in Bukkit.getOnlinePlayers()) {
-                    online.sendMessage(msgText)
+                    online.sendMessage(msgComponent)
                 }
                 if (sender !is Player) {
-                    sender.sendMessage(msgText)
+                    sender.sendMessage(msgComponent)
                 }
             }
             "editor" -> {

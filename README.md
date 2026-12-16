@@ -6,7 +6,7 @@
 
 **Fast Battlepass & Quests for Paper, Purpur and Folia.**
 
-Supports Paper, Purpur and **Folia** (1.21+).
+Supports Paper, Purpur and **Folia** (1.21 - 26.4).
 
 <p align="center">
   <a href="https://modrinth.com/plugin/frpass"><img src="https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/available/modrinth_vector.svg" alt="Available on Modrinth" height="48"></a>&nbsp;&nbsp;&nbsp;
